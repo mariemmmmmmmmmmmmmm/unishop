@@ -67,3 +67,32 @@ Sur Windows, Tomcat peut être démarré avec `bin\startup.bat`. Sur Linux/macOS
 - Les JSP utilisent JSTL 3 avec l'URI `jakarta.tags.core`.
 - Les pages JSP ne contiennent pas de requêtes SQL.
 - Pour une vraie boutique, ajouter l'authentification, la protection CSRF, la validation renforcée, la gestion des erreurs et un processus de paiement sécurisé. Cette application est un support pédagogique, pas une boutique prête pour la production.
+
+---
+
+# Évaluation 2 — Refactoring et API REST
+
+## Architecture en couches
+```
+web/ + api/   Contrôleurs : servlets JSP et servlets REST (aucun SQL, aucune règle métier)
+service/      Règles métier et validation (ProduitService, CommandeService)
+dao/          Interfaces + implémentations JDBC (transaction de commande)
+model/ dto/   Objets métier et corps de requête JSON
+exception/    NotFound, Validation, StockInsuffisant, DataAccess
+util/         DBUtil (connexion), JsonUtil (JSON + traduction exception -> code HTTP)
+```
+
+## API REST (JSON)
+| Méthode | URL | Codes |
+|---|---|---|
+| GET | `/api/produits` | 200 |
+| GET | `/api/produits?q=souris` | 200 |
+| GET | `/api/produits/{id}` | 200, 400, 404 |
+| POST | `/api/commandes` | 201, 400, 404, 409 |
+| GET | `/api/commandes/{id}` | 200, 400, 404 |
+
+Corps du POST : `{"nom":"Ali","email":"ali@mail.com","produitId":2,"quantite":1}`
+
+## Tests
+- `mvn test` : tests unitaires des services (JUnit 5 + Mockito)
+- `tests/api-tests.cmd` : appels curl couvrant tous les endpoints et les cas d'erreur
