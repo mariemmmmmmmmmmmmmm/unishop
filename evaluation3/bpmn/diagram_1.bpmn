@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions
+  xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:modeler="http://camunda.org/schema/modeler/1.0"
+  id="Definitions_UniShop"
+  targetNamespace="http://bpmn.io/schema/bpmn"
+  exporter="Camunda Modeler"
+  exporterVersion="5.54.0"
+  modeler:executionPlatform="Camunda Cloud"
+  modeler:executionPlatformVersion="8.10.0">
+
+  <bpmn:process id="Process_UniShop_Commande"
+                name="Gestion des commandes UniShop"
+                isExecutable="true">
+
+    <bpmn:startEvent id="StartEvent_Commande" name="Début commande">
+      <bpmn:outgoing>Flow_Start_Recuperer</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <bpmn:serviceTask id="Task_RecupererProduit" name="Récupérer le produit">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="recuperer-produit" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Start_Recuperer</bpmn:incoming>
+      <bpmn:outgoing>Flow_Recuperer_Gateway</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:exclusiveGateway id="Gateway_Stock" name="Stock suffisant?" default="Flow_Non_Refuse">
+      <bpmn:incoming>Flow_Recuperer_Gateway</bpmn:incoming>
+      <bpmn:outgoing>Flow_Oui_Creer</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Non_Refuse</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:serviceTask id="Task_CreerCommande" name="Créer la commande">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="creer-commande" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Oui_Creer</bpmn:incoming>
+      <bpmn:outgoing>Flow_Creer_Consulter</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:serviceTask id="Task_ConsulterCommande" name="Consulter la commande">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="consulter-commande" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Creer_Consulter</bpmn:incoming>
+      <bpmn:outgoing>Flow_Consulter_Confirmee</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:endEvent id="EndEvent_Confirmee" name="Commande confirmée">
+      <bpmn:incoming>Flow_Consulter_Confirmee</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:endEvent id="EndEvent_Refusee" name="Commande refusée">
+      <bpmn:incoming>Flow_Non_Refuse</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:sequenceFlow id="Flow_Start_Recuperer"
+                       sourceRef="StartEvent_Commande"
+                       targetRef="Task_RecupererProduit" />
+
+    <bpmn:sequenceFlow id="Flow_Recuperer_Gateway"
+                       sourceRef="Task_RecupererProduit"
+                       targetRef="Gateway_Stock" />
+
+    <bpmn:sequenceFlow id="Flow_Oui_Creer"
+                       name="Oui"
+                       sourceRef="Gateway_Stock"
+                       targetRef="Task_CreerCommande">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">= stockSuffisant = true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+
+    <bpmn:sequenceFlow id="Flow_Non_Refuse"
+                       name="Non"
+                       sourceRef="Gateway_Stock"
+                       targetRef="EndEvent_Refusee" />
+
+    <bpmn:sequenceFlow id="Flow_Creer_Consulter"
+                       sourceRef="Task_CreerCommande"
+                       targetRef="Task_ConsulterCommande" />
+
+    <bpmn:sequenceFlow id="Flow_Consulter_Confirmee"
+                       sourceRef="Task_ConsulterCommande"
+                       targetRef="EndEvent_Confirmee" />
+
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_UniShop">
+    <bpmndi:BPMNPlane id="BPMNPlane_UniShop" bpmnElement="Process_UniShop_Commande">
+
+      <bpmndi:BPMNShape id="Shape_Start" bpmnElement="StartEvent_Commande">
+        <dc:Bounds x="150" y="180" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="125" y="220" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Recuperer" bpmnElement="Task_RecupererProduit">
+        <dc:Bounds x="250" y="158" width="130" height="80" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Gateway" bpmnElement="Gateway_Stock" isMarkerVisible="true">
+        <dc:Bounds x="445" y="173" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="500" y="190" width="105" height="20" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Creer" bpmnElement="Task_CreerCommande">
+        <dc:Bounds x="600" y="70" width="140" height="80" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Consulter" bpmnElement="Task_ConsulterCommande">
+        <dc:Bounds x="800" y="70" width="150" height="80" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_EndConfirmee" bpmnElement="EndEvent_Confirmee">
+        <dc:Bounds x="1010" y="92" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="985" y="132" width="90" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_EndRefusee" bpmnElement="EndEvent_Refusee">
+        <dc:Bounds x="650" y="330" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="625" y="370" width="90" height="28" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNEdge id="Edge_Start_Recuperer" bpmnElement="Flow_Start_Recuperer">
+        <di:waypoint x="186" y="198" />
+        <di:waypoint x="250" y="198" />
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Recuperer_Gateway" bpmnElement="Flow_Recuperer_Gateway">
+        <di:waypoint x="380" y="198" />
+        <di:waypoint x="445" y="198" />
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Oui_Creer" bpmnElement="Flow_Oui_Creer">
+        <di:waypoint x="470" y="173" />
+        <di:waypoint x="470" y="110" />
+        <di:waypoint x="600" y="110" />
+        <bpmndi:BPMNLabel><dc:Bounds x="485" y="115" width="25" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Non_Refuse" bpmnElement="Flow_Non_Refuse">
+        <di:waypoint x="470" y="223" />
+        <di:waypoint x="470" y="348" />
+        <di:waypoint x="650" y="348" />
+        <bpmndi:BPMNLabel><dc:Bounds x="480" y="285" width="25" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Creer_Consulter" bpmnElement="Flow_Creer_Consulter">
+        <di:waypoint x="740" y="110" />
+        <di:waypoint x="800" y="110" />
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Consulter_End" bpmnElement="Flow_Consulter_Confirmee">
+        <di:waypoint x="950" y="110" />
+        <di:waypoint x="1010" y="110" />
+      </bpmndi:BPMNEdge>
+
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

@@ -1,0 +1,20 @@
+server:
+  port: 8082            # UniShop (Tomcat) reste sur 8081 ; 8080 est occupe par Oracle
+
+spring:
+  application:
+    name: unishop-orchestrateur
+
+camunda:
+  bpm:
+    admin-user:
+      id: admin
+      password: admin
+      first-name: Admin
+    filter:
+      create: Toutes les taches
+
+unishop:
+  api:
+    base-url: http://localhost:8081/UniShop/api
+    timeout-seconds: 5

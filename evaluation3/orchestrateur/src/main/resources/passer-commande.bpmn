@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xmlns:camunda="http://camunda.org/schema/1.0/bpmn"
+                  id="Definitions_passer_commande"
+                  targetNamespace="http://unishop.tn/bpmn"
+                  exporter="Camunda Modeler" exporterVersion="5.0.0">
+
+  <bpmn:process id="passer-commande" name="Passer une commande" isExecutable="true"
+                camunda:historyTimeToLive="30">
+
+    <bpmn:startEvent id="Debut_Demande" name="Commande demandée">
+      <bpmn:outgoing>Flux_1</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <bpmn:serviceTask id="Tache_Consulter" name="Consulter le produit&#10;GET /api/produits/{id}"
+                      camunda:delegateExpression="${consulterProduitDelegate}">
+      <bpmn:incoming>Flux_1</bpmn:incoming>
+      <bpmn:outgoing>Flux_2</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:exclusiveGateway id="Passerelle_Disponible" name="Produit disponible ?">
+      <bpmn:incoming>Flux_2</bpmn:incoming>
+      <bpmn:outgoing>Flux_Oui_Dispo</bpmn:outgoing>
+      <bpmn:outgoing>Flux_Non_Dispo</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:serviceTask id="Tache_Creer" name="Créer la commande&#10;POST /api/commandes"
+                      camunda:delegateExpression="${creerCommandeDelegate}">
+      <bpmn:incoming>Flux_Oui_Dispo</bpmn:incoming>
+      <bpmn:outgoing>Flux_5</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:exclusiveGateway id="Passerelle_201" name="HTTP 201 ?">
+      <bpmn:incoming>Flux_5</bpmn:incoming>
+      <bpmn:outgoing>Flux_Oui_201</bpmn:outgoing>
+      <bpmn:outgoing>Flux_Non_201</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:endEvent id="Fin_Confirmee" name="Commande confirmée">
+      <bpmn:extensionElements>
+        <camunda:executionListener delegateExpression="${resultatListener}" event="start" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flux_Oui_201</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:endEvent id="Fin_Indisponible" name="Produit indisponible ou lecture en erreur">
+      <bpmn:extensionElements>
+        <camunda:executionListener delegateExpression="${resultatListener}" event="start" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flux_Non_Dispo</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:endEvent id="Fin_NonConfirmee" name="Commande non confirmée (erreur à traiter)">
+      <bpmn:extensionElements>
+        <camunda:executionListener delegateExpression="${resultatListener}" event="start" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flux_Non_201</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:sequenceFlow id="Flux_1" sourceRef="Debut_Demande" targetRef="Tache_Consulter" />
+    <bpmn:sequenceFlow id="Flux_2" sourceRef="Tache_Consulter" targetRef="Passerelle_Disponible" />
+    <bpmn:sequenceFlow id="Flux_Oui_Dispo" name="Oui" sourceRef="Passerelle_Disponible" targetRef="Tache_Creer">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${produitDisponible}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flux_Non_Dispo" name="Non" sourceRef="Passerelle_Disponible" targetRef="Fin_Indisponible">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${!produitDisponible}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flux_5" sourceRef="Tache_Creer" targetRef="Passerelle_201" />
+    <bpmn:sequenceFlow id="Flux_Oui_201" name="Oui" sourceRef="Passerelle_201" targetRef="Fin_Confirmee">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${commandeCreee}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flux_Non_201" name="Non" sourceRef="Passerelle_201" targetRef="Fin_NonConfirmee">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${!commandeCreee}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagramme_1">
+    <bpmndi:BPMNPlane id="Plan_1" bpmnElement="passer-commande">
+
+      <bpmndi:BPMNShape id="Debut_Demande_di" bpmnElement="Debut_Demande">
+        <dc:Bounds x="172" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="150" y="225" width="80" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Tache_Consulter_di" bpmnElement="Tache_Consulter">
+        <dc:Bounds x="260" y="160" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Passerelle_Disponible_di" bpmnElement="Passerelle_Disponible" isMarkerVisible="true">
+        <dc:Bounds x="450" y="175" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="430" y="135" width="90" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Tache_Creer_di" bpmnElement="Tache_Creer">
+        <dc:Bounds x="560" y="160" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Passerelle_201_di" bpmnElement="Passerelle_201" isMarkerVisible="true">
+        <dc:Bounds x="750" y="175" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="750" y="135" width="50" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Fin_Confirmee_di" bpmnElement="Fin_Confirmee">
+        <dc:Bounds x="862" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="840" y="225" width="80" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Fin_Indisponible_di" bpmnElement="Fin_Indisponible">
+        <dc:Bounds x="457" y="332" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="420" y="375" width="110" height="40" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Fin_NonConfirmee_di" bpmnElement="Fin_NonConfirmee">
+        <dc:Bounds x="757" y="332" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="715" y="375" width="120" height="40" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNEdge id="Flux_1_di" bpmnElement="Flux_1">
+        <di:waypoint x="208" y="200" /><di:waypoint x="260" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flux_2_di" bpmnElement="Flux_2">
+        <di:waypoint x="390" y="200" /><di:waypoint x="450" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flux_Oui_Dispo_di" bpmnElement="Flux_Oui_Dispo">
+        <di:waypoint x="500" y="200" /><di:waypoint x="560" y="200" />
+        <bpmndi:BPMNLabel><dc:Bounds x="521" y="182" width="18" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flux_Non_Dispo_di" bpmnElement="Flux_Non_Dispo">
+        <di:waypoint x="475" y="225" /><di:waypoint x="475" y="332" />
+        <bpmndi:BPMNLabel><dc:Bounds x="482" y="270" width="20" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flux_5_di" bpmnElement="Flux_5">
+        <di:waypoint x="690" y="200" /><di:waypoint x="750" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flux_Oui_201_di" bpmnElement="Flux_Oui_201">
+        <di:waypoint x="800" y="200" /><di:waypoint x="862" y="200" />
+        <bpmndi:BPMNLabel><dc:Bounds x="822" y="182" width="18" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flux_Non_201_di" bpmnElement="Flux_Non_201">
+        <di:waypoint x="775" y="225" /><di:waypoint x="775" y="332" />
+        <bpmndi:BPMNLabel><dc:Bounds x="782" y="270" width="20" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
