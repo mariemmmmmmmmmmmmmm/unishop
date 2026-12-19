@@ -1,0 +1,12 @@
+server:
+  port: 9000
+
+spring:
+  application:
+    name: api-gateway
+
+catalogue:
+  url: ${CATALOGUE_URL:http://localhost:9001}
+
+commande:
+  url: ${COMMANDE_URL:http://localhost:9002}

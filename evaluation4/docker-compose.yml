@@ -1,0 +1,88 @@
+# UniShop - Evaluation 4 : architecture microservices complete (etape 7).
+# Un seul point d'entree : l'api-gateway sur le port 9000.
+# Dans le reseau Docker, les services se joignent par leur NOM (pas localhost)
+# et les bases par leur port INTERNE (3306).
+services:
+  catalogue-db:
+    image: mysql:8.4
+    container_name: unishop-catalogue-db
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: unishop_catalogue
+      MYSQL_USER: unishop
+      MYSQL_PASSWORD: unishop123
+    ports:
+      - "3307:3306"
+    volumes:
+      - catalogue-data:/var/lib/mysql
+      - ./database/catalogue/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  commande-db:
+    image: mysql:8.4
+    container_name: unishop-commande-db
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: unishop_commandes
+      MYSQL_USER: unishop
+      MYSQL_PASSWORD: unishop123
+    ports:
+      - "3308:3306"
+    volumes:
+      - commande-data:/var/lib/mysql
+      - ./database/commande/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  catalogue-service:
+    build: ./catalogue-service
+    container_name: unishop-catalogue-service
+    environment:
+      DB_URL: jdbc:mysql://catalogue-db:3306/unishop_catalogue?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      DB_USER: unishop
+      DB_PASSWORD: unishop123
+    depends_on:
+      catalogue-db:
+        condition: service_healthy
+    restart: on-failure
+
+  commande-service:
+    build: ./commande-service
+    container_name: unishop-commande-service
+    environment:
+      DB_URL: jdbc:mysql://commande-db:3306/unishop_commandes?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      DB_USER: unishop
+      DB_PASSWORD: unishop123
+      CATALOGUE_URL: http://catalogue-service:9001
+    depends_on:
+      commande-db:
+        condition: service_healthy
+      catalogue-service:
+        condition: service_started
+    restart: on-failure
+
+  api-gateway:
+    build: ./api-gateway
+    container_name: unishop-api-gateway
+    environment:
+      CATALOGUE_URL: http://catalogue-service:9001
+      COMMANDE_URL: http://commande-service:9002
+    ports:
+      - "9000:9000"
+    depends_on:
+      - catalogue-service
+      - commande-service
+    restart: on-failure
+
+volumes:
+  catalogue-data:
+  commande-data:

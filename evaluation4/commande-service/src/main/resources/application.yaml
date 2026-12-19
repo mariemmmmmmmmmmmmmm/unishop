@@ -1,0 +1,14 @@
+server:
+  port: 9002
+
+spring:
+  application:
+    name: commande-service
+  datasource:
+    # Base propre au commande-service (conteneur Docker, port 3308).
+    url: ${DB_URL:jdbc:mysql://localhost:3308/unishop_commandes?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true}
+    username: ${DB_USER:unishop}
+    password: ${DB_PASSWORD:unishop123}
+
+catalogue:
+  url: ${CATALOGUE_URL:http://localhost:9001}

@@ -1,4 +1,8 @@
 target/
 .idea/
 *.iml
-.DS_Store
+*.zip
+*.war
+erreur.txt
+target/
+erreur.txt
